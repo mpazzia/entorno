@@ -1,0 +1,16 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "app/api/actualizar-tc/route.ts": {
+      "maxDuration": 300,
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    }
+  },
+  "schedules": {
+    "actualizar-tc": {
+      "schedule": "17 11,19 * * 1-5",
+      "timezone": "America/Argentina/Buenos_Aires",
+      "function": "api/actualizar-tc"
+    }
+  }
+}

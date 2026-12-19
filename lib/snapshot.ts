@@ -209,7 +209,7 @@ export async function runUpdate(deps: UpdateDeps): Promise<UpdateOutcome> {
   /* --- BCRA --- */
   const S = BCRA.series;
   const bcra = await attempt(
-    "BCRA estadisticas monetarias",
+    "BCRA estadísticas monetarias",
     async () => {
       for (const spec of [S.base, S.m2, S.fx, S.inflation, S.tamar]) await f.bcraVerify(spec);
       const since = (series: Obs[] | undefined) => (series && series.length ? addDays(lastObs(series).date, -14) : BCRA.since);
@@ -366,26 +366,26 @@ export async function runUpdate(deps: UpdateDeps): Promise<UpdateOutcome> {
     add("mayorista_dolarapi", "Mayorista (dolarapi)", quotes.mayorista.venta!, dateOf(quotes.mayorista.fechaActualizacion), "dolarapi");
     add("oficial", "Oficial minorista", quotes.oficial.venta!, dateOf(quotes.oficial.fechaActualizacion), "dolarapi");
     add("mep", "MEP", quotes.bolsa.venta!, dateOf(quotes.bolsa.fechaActualizacion), "dolarapi");
-    add("ccl", "Contado con liquidacion", quotes.contadoconliqui.venta!, dateOf(quotes.contadoconliqui.fechaActualizacion), "dolarapi");
+    add("ccl", "Contado con liquidación", quotes.contadoconliqui.venta!, dateOf(quotes.contadoconliqui.fechaActualizacion), "dolarapi");
   }
 
   /* --- Avisos de insumos de fechas distintas o desactualizados --- */
   for (const s of sources.filter((x) => !x.ok)) {
-    notices.push(`${s.source} no respondio: se usa el ultimo dato bueno (${s.asOf ?? "sin fecha"}) desde ${s.staleSince?.slice(0, 10)}. Error: ${s.error}`);
+    notices.push(`${s.source} no respondió: se usa el último dato bueno (${s.asOf ?? "sin fecha"}) desde ${s.staleSince?.slice(0, 10)}. Error: ${s.error}`);
   }
   if (treasury.date !== valuationDate) {
-    notices.push(`La curva del Tesoro es del ${treasury.date} y la fecha de valuacion es ${valuationDate}.`);
+    notices.push(`La curva del Tesoro es del ${treasury.date} y la fecha de valuación es ${valuationDate}.`);
   }
   const quoteDates = comparison.filter((c) => c.asOf !== valuationDate && c.key !== "mayorista_bcra");
   if (quoteDates.length) {
     notices.push(
-      `Cotizaciones con fecha distinta de la de valuacion (${valuationDate}): ${quoteDates.map((c) => `${c.label} ${c.asOf}`).join("; ")}.`,
+      `Cotizaciones con fecha distinta de la de valuación (${valuationDate}): ${quoteDates.map((c) => `${c.label} ${c.asOf}`).join("; ")}.`,
     );
   }
   for (const w of rem.warnings) notices.push(`REM: ${w}`);
   if (result && Math.abs(result.anchorFxRecomputed.mean - params.anchorFx) > 0.01) {
     notices.push(
-      `El ancla recalculada (${result.anchorFxRecomputed.mean.toFixed(4)}) difiere del parametro (${params.anchorFx}) en mas de 0,01.`,
+      `El ancla recalculada (${result.anchorFxRecomputed.mean.toFixed(4)}) difiere del parámetro (${params.anchorFx}) en mas de 0,01.`,
     );
   }
 

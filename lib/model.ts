@@ -175,7 +175,7 @@ export function inflationPath(i: InflationInputs): { months: InflationMonth[]; f
   for (const year of years) {
     const annual = i.remAnnual[year];
     if (annual === undefined) {
-      throw new Error(`El REM no informa la inflacion anual ${year} y hay meses de ${year} sin cubrir`);
+      throw new Error(`El REM no informa la inflación anual ${year} y hay meses de ${year} sin cubrir`);
     }
     const unc = uncovered.filter((ym) => ym.startsWith(`${year}-`));
     let p = 1;
@@ -188,7 +188,7 @@ export function inflationPath(i: InflationInputs): { months: InflationMonth[]; f
       } else if (monthDiff(ym, i.t0) >= 0) {
         // mes anterior o igual a t0: requiere inflacion realizada
         if (i.realized[ym] === undefined) {
-          throw new Error(`Falta inflacion realizada de ${ym} para repartir la inflacion anual ${year}`);
+          throw new Error(`Falta inflación realizada de ${ym} para repartir la inflación anual ${year}`);
         }
         p *= 1 + i.realized[ym] / 100;
       } else {
@@ -575,9 +575,9 @@ export function sensitivity(
     rows.push({ label, eqFxHorizon: r.eqFxHorizon, eqFxToday: r.eqFxToday });
   };
   run("Caso base", {});
-  if (remTop10) run("REM: promedio Top 10", { rem: remTop10 });
-  run("t0 = ultimo mes completo", { t0Criterion: "lastCompleteMonth" });
-  run("t0 = ultimos 30 dias", { t0Criterion: "last30days" });
+  if (remTop10) run("REM: promedio del Top 10", { rem: remTop10 });
+  run("t0 = último mes completo", { t0Criterion: "lastCompleteMonth" });
+  run("t0 = últimos 30 días", { t0Criterion: "last30days" });
   run("TAMAR esperada +2 puntos", { tamarShiftPp: 2 });
   run("TAMAR esperada -2 puntos", { tamarShiftPp: -2 });
   return rows;

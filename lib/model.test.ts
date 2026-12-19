@@ -115,7 +115,7 @@ describe("inflacion", () => {
   it("falla si falta la inflacion anual necesaria para repartir", () => {
     expect(() =>
       inflationPath({ t0: "2026-11", horizon: "2027-12", realized: {}, remMonthly, remAnnual: {} }),
-    ).toThrow(/inflacion anual 2027/);
+    ).toThrow(/inflación anual 2027/);
   });
 
   it("avisa horizonte vencido cuando t0 llega al horizonte", () => {

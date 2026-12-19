@@ -76,10 +76,10 @@ describe("runUpdate", () => {
     expect(s.history[0].ccl).toBe(1748.2);
     // El Top 10 del REM no publica la inflacion anual 2027: no se calcula y se explica por que
     expect(s.resultTop10).toBeNull();
-    expect(s.top10Unavailable).toMatch(/inflacion anual 2027/);
+    expect(s.top10Unavailable).toMatch(/inflación anual 2027/);
     expect(s.sensitivity.map((r) => r.label)).not.toContain("REM: promedio Top 10");
     expect(s.sensitivity.map((r) => r.label)).toEqual([
-      "Caso base", "t0 = ultimo mes completo", "t0 = ultimos 30 dias", "TAMAR esperada +2 puntos", "TAMAR esperada -2 puntos",
+      "Caso base", "t0 = último mes completo", "t0 = últimos 30 días", "TAMAR esperada +2 puntos", "TAMAR esperada -2 puntos",
     ]);
     expect(await getJson<Snapshot>(store, "snapshots/latest.json")).not.toBeNull();
     expect(await store.getText("snapshots/rem-2026-11.json")).not.toBeNull();
@@ -121,7 +121,7 @@ describe("runUpdate", () => {
     expect(st.ok).toBe(false);
     expect(st.asOf).toBe("2026-12-18");
     expect(st.staleSince).toBeTruthy();
-    expect(out.snapshot.notices.some((n) => n.includes("Tesoro de EE.UU. no respondio"))).toBe(true);
+    expect(out.snapshot.notices.some((n) => n.includes("Tesoro de EE.UU. no respondió"))).toBe(true);
     expect(out.snapshot.result!.eqFxToday).toBeCloseTo(2053.64, 1);
   });
 

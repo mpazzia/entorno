@@ -88,9 +88,14 @@ export async function createBlobStore(): Promise<Store> {
   };
 }
 
+/** true si hay un store de Blob conectado (OIDC con BLOB_STORE_ID o token de lectura y escritura). */
+export function hasBlobCredentials(): boolean {
+  return Boolean(process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN);
+}
+
 /** Elige el almacen segun el entorno. Fuera de Vercel sin Blob usa `.data/`. */
 export async function getStore(): Promise<Store> {
-  if (process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN) return createBlobStore();
+  if (hasBlobCredentials()) return createBlobStore();
   if (process.env.VERCEL) {
     throw new Error("Falta el almacen Blob: conecta un store al proyecto (BLOB_STORE_ID o BLOB_READ_WRITE_TOKEN)");
   }
