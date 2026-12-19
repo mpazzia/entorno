@@ -15,6 +15,11 @@ Producción: https://entorno-ochre.vercel.app
 
 La página muestra todo con su fórmula y su fuente (sección "Cálculo paso a paso") y un análisis de sensibilidad.
 
+## Limitaciones conocidas
+
+- Variante REM Top 10: el Top 10 no publica la inflación anual de 2027 (solo 2026 y "próximos 12 meses"). Con la regla de prioridad del camino de inflación, esa variante queda "no calculable". Se decidió no aproximarla con el dato a 12 meses.
+- La TAMAR esperada del REM no es monótona (nov-27 = 26,0, dic-27 = 22,45). Se usan todos los puntos publicados.
+
 ## Arquitectura
 
 | Pieza | Archivo |
