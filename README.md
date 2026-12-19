@@ -38,7 +38,7 @@ npm run update:local   # baja las fuentes y escribe .data/snapshots/latest.json
 npm run dev            # http://localhost:3000
 ```
 
-Sin credenciales de Blob, el almacenamiento cae a la carpeta `.data/` (ignorada por git). En Vercel, si falta Blob, la app falla a propósito en lugar de ocultar el problema.
+Sin credenciales de Blob, el almacenamiento cae a la carpeta `.data/` (ignorada por git). En Vercel, si falta Blob, la tarea de actualización falla a propósito (en lugar de guardar en un disco efímero) y la página queda sin datos.
 
 Si tu red obliga a pasar por un proxy HTTP, Node no lo usa por defecto: ejecutá con `NODE_USE_ENV_PROXY=1`. Es solo para entornos así, no hace falta en una máquina normal.
 
