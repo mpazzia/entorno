@@ -14,5 +14,14 @@ export async function getSnapshot(): Promise<Snapshot | null> {
   cacheLife("hours");
   // En Vercel sin store conectado (p. ej. el primer build) no hay nada que leer todavia.
   if (process.env.VERCEL && !hasBlobCredentials()) return null;
-  return readLatest(await getStore());
+  try {
+    return await readLatest(await getStore());
+  } catch (e) {
+    // Durante el build una falla de lectura no debe tirar el deploy: la pagina se regenera al primer pedido.
+    if (process.env.NEXT_PHASE === "phase-production-build") {
+      console.warn("No se pudo leer el snapshot durante el build:", e instanceof Error ? e.message : e);
+      return null;
+    }
+    throw e;
+  }
 }
