@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "update:local": "tsx scripts/update-local.ts",
+    "test:live": "RUN_LIVE=1 vitest run lib/live.test.ts"
   },
   "dependencies": {
     "@vercel/blob": "^3.0.0",
@@ -27,6 +29,7 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
+    "tsx": "^4.23.16",
     "typescript": "^5",
     "vitest": "^5.1.2"
   },

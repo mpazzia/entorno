@@ -320,28 +320,38 @@ export function parseRemPage(html: string): RemLinks {
   };
 }
 
-export interface RemFetch {
-  links: RemLinks;
+export interface RemTablas {
   median: ParsedEdition;
   top10: ParsedEdition | null;
-  raw: { page: string; tablas: Buffer };
+  raw: Buffer;
+}
+
+/** Descarga y parsea el XLSX de tablas mensuales (mediana y Top 10). */
+export async function fetchRemTablas(url: string, expectedEditionYm?: YM | null, opts?: FetchOptions): Promise<RemTablas> {
+  const raw = await fetchBuffer(url, { timeoutMs: 60_000, ...opts });
+  const median = parseRemTablas(raw, "median");
+  let top10: ParsedEdition | null = null;
+  try {
+    top10 = parseRemTablas(raw, "top10");
+  } catch {
+    top10 = null;
+  }
+  if (expectedEditionYm && expectedEditionYm !== median.editionYm) {
+    throw new Error(`El link dice edicion ${expectedEditionYm} pero el archivo dice ${median.editionYm}`);
+  }
+  return { median, top10, raw };
+}
+
+export interface RemFetch extends RemTablas {
+  links: RemLinks;
+  page: string;
 }
 
 export async function fetchRemLatest(opts?: FetchOptions): Promise<RemFetch> {
   const page = await fetchText(SOURCES.remPage, opts);
   const links = parseRemPage(page);
-  const tablas = await fetchBuffer(links.tablasUrl, { timeoutMs: 60_000, ...opts });
-  const median = parseRemTablas(tablas, "median");
-  let top10: ParsedEdition | null = null;
-  try {
-    top10 = parseRemTablas(tablas, "top10");
-  } catch {
-    top10 = null;
-  }
-  if (links.tablasEditionYm && links.tablasEditionYm !== median.editionYm) {
-    throw new Error(`El link dice edicion ${links.tablasEditionYm} pero el archivo dice ${median.editionYm}`);
-  }
-  return { links, median, top10, raw: { page, tablas } };
+  const t = await fetchRemTablas(links.tablasUrl, links.tablasEditionYm, opts);
+  return { ...t, links, page };
 }
 
 export async function fetchRemHistorico(url: string, opts?: FetchOptions): Promise<Buffer> {
