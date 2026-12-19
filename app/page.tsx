@@ -22,6 +22,7 @@ async function Content() {
   if (!snap) {
     return (
       <>
+        <p className="eyebrow">Entorno Económico, EMBA Capital, Grupo 3</p>
         <h1>Tipo de cambio de equilibrio de Argentina a fin de 2027</h1>
         <div className="notice">
           Todavía no hay datos guardados. La tarea programada <code>actualizar-tc</code> los genera; se puede correrla a mano con{" "}
@@ -38,7 +39,8 @@ function Report({ s }: { s: Snapshot }) {
   const ccl = s.comparison.find((c) => c.key === "ccl");
   return (
     <>
-      <h1>Tipo de cambio de equilibrio de Argentina a fin de 2027</h1>
+      <p className="eyebrow">Entorno Económico, EMBA Capital, Grupo 3</p>
+        <h1>Tipo de cambio de equilibrio de Argentina a fin de 2027</h1>
       <p className="sub">
         Enfoque monetario del curso de Entorno Económico (Fanelli y Sturzenegger, UdeSA), traído a valor de hoy con la paridad
         descubierta de tasas de interés y comparado con las cotizaciones del día.
