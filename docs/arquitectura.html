@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arquitectura: tipo de cambio de equilibrio de Argentina</title>
+<meta name="claude:search" content="Diagramas de arquitectura de una aplicación web Next.js desplegada en Vercel que calcula un tipo de cambio de equilibrio. Muestra el flujo de datos desde fuentes públicas, una tarea programada, un almacenamiento en Blob y la página, más el flujo interno de cada corrida de actualización. Dibujos en SVG con una tabla de componentes y archivos.">
+<style>
+  :root {
+    color-scheme: light dark;
+    --fg: #1d2330;
+    --muted: #5d6676;
+    --bg: #f7f7f5;
+    --line: #d9dbe0;
+    --run-fill: rgba(47, 111, 214, 0.10);
+    --run-line: #2f6fd6;
+    --store-fill: rgba(196, 126, 18, 0.13);
+    --store-line: #b06f0c;
+    --box-fill: rgba(120, 128, 142, 0.10);
+    --box-line: #7b8493;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fg: #e8eaee;
+      --muted: #a2a9b6;
+      --bg: #15181e;
+      --line: #2e333d;
+      --run-fill: rgba(91, 155, 255, 0.14);
+      --run-line: #5b9bff;
+      --store-fill: rgba(235, 160, 50, 0.15);
+      --store-line: #e0a040;
+      --box-fill: rgba(150, 158, 172, 0.12);
+      --box-line: #8a93a3;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.5;
+  }
+  main { max-width: 1040px; margin: 0 auto; padding: 28px 20px 64px; }
+  .eyebrow { margin: 0; color: var(--run-line); font-size: .85rem; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; }
+  h1 { font-size: 1.6rem; line-height: 1.25; margin: 6px 0 8px; }
+  h2 { font-size: 1.15rem; margin: 44px 0 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+  p { margin: 8px 0; }
+  .lead { color: var(--muted); max-width: 70ch; }
+  figure { margin: 14px 0 0; }
+  figcaption { color: var(--muted); font-size: .9rem; margin-top: 10px; max-width: 80ch; }
+  svg { display: block; width: 100%; height: auto; font-family: inherit; color: var(--fg); }
+  svg text { fill: currentColor; font-size: 12px; }
+  svg .t { font-weight: 650; font-size: 13px; }
+  svg .m { fill: var(--muted); }
+  svg .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; }
+  svg .accent { fill: var(--run-line); }
+  svg .box { fill: var(--box-fill); stroke: var(--box-line); stroke-width: 1.2; }
+  svg .run { fill: var(--run-fill); stroke: var(--run-line); stroke-width: 1.2; }
+  svg .runbox { fill: var(--run-fill); stroke: var(--run-line); stroke-width: 1.2; }
+  svg .zone { fill: none; stroke: var(--run-line); stroke-width: 1.2; stroke-dasharray: 6 4; }
+  svg .store { fill: var(--store-fill); stroke: var(--store-line); stroke-width: 1.2; }
+  svg .ln { stroke: currentColor; stroke-width: 1.4; fill: none; }
+  svg .dash { stroke: var(--run-line); stroke-width: 1.4; fill: none; stroke-dasharray: 6 4; }
+  table { border-collapse: collapse; width: 100%; font-size: .92rem; margin-top: 10px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: .82rem; text-transform: uppercase; letter-spacing: .02em; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .86em; }
+  .scroll { overflow-x: auto; }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Entorno Económico, EMBA Capital, Grupo 3</p>
+  <h1>Arquitectura de la aplicación</h1>
+  <p class="lead">Tipo de cambio de equilibrio de Argentina a fin de 2027. Next.js (App Router, TypeScript) en Vercel. La página solo lee un snapshot ya calculado; una tarea programada es la única que consulta las fuentes.</p>
+
+  <h2>1. Vista general: quién habla con quién</h2>
+  <figure>
+    <svg viewBox="0 0 1000 750" role="img" aria-label="Cuatro fuentes públicas alimentan una función privada de Vercel disparada por Vercel Schedules. La función calcula y escribe un snapshot en Vercel Blob. La página de Next.js lee solo ese snapshot y lo sirve al navegador. Tras actualizar, la función invalida el caché de la página.">
+      <defs>
+        <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker>
+        <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" style="fill: var(--run-line)"/></marker>
+      </defs>
+
+      <!-- Fuentes -->
+      <rect class="box" x="20" y="20" width="225" height="80" rx="8"/>
+      <text class="t" x="132.5" y="50" text-anchor="middle">BCRA monetarias (API v4.0)</text>
+      <text class="m" x="132.5" y="72" text-anchor="middle">series 5, 27, 44, 71, 109</text>
+
+      <rect class="box" x="265" y="20" width="225" height="80" rx="8"/>
+      <text class="t" x="377.5" y="50" text-anchor="middle">BCRA REM</text>
+      <text class="m" x="377.5" y="72" text-anchor="middle">página + XLSX de tablas</text>
+
+      <rect class="box" x="510" y="20" width="225" height="80" rx="8"/>
+      <text class="t" x="622.5" y="50" text-anchor="middle">Tesoro de EE.UU.</text>
+      <text class="m" x="622.5" y="72" text-anchor="middle">curva par diaria</text>
+
+      <rect class="box" x="755" y="20" width="225" height="80" rx="8"/>
+      <text class="t" x="867.5" y="50" text-anchor="middle">dolarapi.com</text>
+      <text class="m" x="867.5" y="72" text-anchor="middle">/v1/dolares</text>
+
+      <!-- Bus de fuentes -->
+      <path class="ln" d="M132.5 100 V135 M377.5 100 V135 M622.5 100 V135 M867.5 100 V135 M132.5 135 H867.5"/>
+      <path class="ln" d="M150 135 V226" marker-end="url(#a1)"/>
+      <text class="m" x="160" y="158">HTTPS GET</text>
+
+      <!-- Función privada -->
+      <rect class="zone" x="20" y="170" width="760" height="200" rx="10"/>
+      <text class="t accent" x="190" y="192">Función privada de Vercel: app/api/actualizar-tc/route.ts</text>
+      <text class="m" x="190" y="210">runUpdate (lib/snapshot.ts) ejecuta los tres pasos en orden</text>
+
+      <rect class="runbox" x="40" y="228" width="220" height="122" rx="8"/>
+      <text class="t" x="54" y="252">1. Conectores</text>
+      <text class="mono m" x="54" y="272">lib/sources/*</text>
+      <text x="54" y="292">timeout y reintentos con backoff,</text>
+      <text x="54" y="310">validación con zod, último dato</text>
+      <text x="54" y="328">bueno si una fuente falla</text>
+
+      <rect class="runbox" x="290" y="228" width="220" height="122" rx="8"/>
+      <text class="t" x="304" y="252">2. Modelo</text>
+      <text class="mono m" x="304" y="272">lib/model.ts (función pura)</text>
+      <text x="304" y="292">sin red ni fechas implícitas:</text>
+      <text x="304" y="310">E_eq a dic-27, valor presente,</text>
+      <text x="304" y="328">brecha y sensibilidad</text>
+
+      <rect class="runbox" x="540" y="228" width="220" height="122" rx="8"/>
+      <text class="t" x="554" y="252">3. Snapshot</text>
+      <text class="mono m" x="554" y="272">snapshot.ts + store.ts (lib/)</text>
+      <text x="554" y="292">arma el snapshot, ignora una</text>
+      <text x="554" y="310">corrida con el mismo executionId</text>
+      <text x="554" y="328">y lo guarda en el store</text>
+
+      <path class="ln" d="M260 289 H290" marker-end="url(#a1)"/>
+      <path class="ln" d="M510 289 H540" marker-end="url(#a1)"/>
+
+      <!-- Schedules -->
+      <rect class="run" x="820" y="185" width="160" height="190" rx="8"/>
+      <text class="t" x="834" y="209">Vercel Schedules</text>
+      <text x="834" y="230">tarea actualizar-tc</text>
+      <text class="mono" x="834" y="249">17 11,19 * * 1-5</text>
+      <text class="m" x="834" y="268">America/Argentina/</text>
+      <text class="m" x="834" y="285">Buenos_Aires</text>
+      <text class="m" x="834" y="308">a mano:</text>
+      <text class="mono" x="834" y="326">vercel schedules</text>
+      <text class="mono" x="834" y="342">invoke</text>
+      <text class="mono" x="834" y="358">actualizar-tc</text>
+      <path class="ln" d="M820 270 H782" marker-end="url(#a1)"/>
+      <text class="m" x="801" y="262" text-anchor="middle">POST</text>
+
+      <!-- Blob -->
+      <path class="ln" d="M650 350 V430" marker-end="url(#a1)"/>
+      <text class="m" x="662" y="402">put (sobrescribe latest.json)</text>
+
+      <rect class="store" x="280" y="430" width="500" height="118" rx="8"/>
+      <text class="t" x="296" y="455">Vercel Blob (store privado entorno-data)</text>
+      <text class="mono" x="296" y="478">snapshots/latest.json</text>
+      <text class="mono" x="296" y="497">snapshots/rem-AAAA-MM.json  (una por edición del REM)</text>
+      <text class="mono" x="296" y="516">raw/&lt;corrida&gt;/  (respuestas crudas de cada corrida)</text>
+      <text class="m" x="296" y="536">Sin credenciales en local: carpeta .data/ en lugar de Blob</text>
+
+      <!-- Página -->
+      <path class="ln" d="M400 548 V612" marker-end="url(#a1)"/>
+      <text class="m" x="412" y="585">get latest.json</text>
+
+      <rect class="run" x="200" y="612" width="420" height="118" rx="8"/>
+      <text class="t" x="216" y="637">Página: app/page.tsx</text>
+      <text x="216" y="659">getSnapshot() en lib/latest.ts, con "use cache",</text>
+      <text x="216" y="677">etiqueta snapshot y vida "hours".</text>
+      <text x="216" y="697">Nunca llama a las fuentes.</text>
+      <text x="216" y="715">3 gráficos Recharts (componentes de cliente).</text>
+
+      <!-- Navegador -->
+      <rect class="box" x="720" y="640" width="180" height="62" rx="8"/>
+      <text class="t" x="810" y="667" text-anchor="middle">Navegador</text>
+      <text class="m" x="810" y="685" text-anchor="middle">números en es-AR</text>
+      <path class="ln" d="M620 671 H720" marker-end="url(#a1)"/>
+      <text class="m" x="670" y="663" text-anchor="middle">HTML</text>
+
+      <!-- Revalidación -->
+      <path class="dash" d="M60 370 V671 H198" marker-end="url(#a2)"/>
+      <text class="accent" x="70" y="470">revalidateTag(</text>
+      <text class="accent" x="70" y="487">"snapshot")</text>
+      <text class="accent" x="70" y="504">solo si hubo</text>
+      <text class="accent" x="70" y="521">cambios</text>
+    </svg>
+    <figcaption>Línea llena: datos. Línea punteada: la función invalida el caché de la página después de actualizar, para que el próximo pedido lea el snapshot nuevo. La función no tiene URL pública: solo Vercel Schedules puede dispararla.</figcaption>
+  </figure>
+
+  <h2>2. Qué pasa dentro de una corrida de actualización</h2>
+  <figure>
+    <svg viewBox="0 0 1000 840" role="img" aria-label="Una corrida primero descarta duplicados por executionId, luego consulta cuatro fuentes con respaldo al último dato bueno, calcula el modelo, compara contra cinco cotizaciones, escribe en Blob y finalmente la ruta invalida el caché.">
+      <defs>
+        <marker id="b1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker>
+      </defs>
+
+      <rect class="box" x="250" y="20" width="500" height="50" rx="8"/>
+      <text class="t" x="500" y="42" text-anchor="middle">Entrada</text>
+      <text class="m" x="500" y="59" text-anchor="middle">executionId del schedule y snapshots/latest.json anterior, si existe</text>
+      <path class="ln" d="M500 70 V92" marker-end="url(#b1)"/>
+
+      <!-- Decisión -->
+      <path class="run" d="M350 130 L500 92 L650 130 L500 168 Z"/>
+      <text x="500" y="127" text-anchor="middle">¿latest.json ya tiene</text>
+      <text x="500" y="144" text-anchor="middle">este executionId?</text>
+      <path class="ln" d="M650 130 H760" marker-end="url(#b1)"/>
+      <text class="m" x="705" y="122" text-anchor="middle">sí</text>
+      <rect class="box" x="760" y="98" width="220" height="64" rx="8"/>
+      <text class="t" x="774" y="122">skipped-duplicate</text>
+      <text class="m" x="774" y="142">no consulta ni escribe nada</text>
+      <path class="ln" d="M500 168 V196" marker-end="url(#b1)"/>
+      <text class="m" x="510" y="186">no</text>
+
+      <!-- Fuentes -->
+      <rect class="zone" x="10" y="196" width="980" height="236" rx="10"/>
+      <text class="t accent" x="26" y="218">Fuentes, en este orden. Cada una con respaldo</text>
+
+      <rect class="box" x="20" y="230" width="225" height="112" rx="8"/>
+      <text class="t" x="34" y="252">1. BCRA monetarias</text>
+      <text x="34" y="272">series 71, 109 y 5: incremental,</text>
+      <text x="34" y="290">desde 14 días antes del último dato</text>
+      <text x="34" y="308">27: desde 2025-01</text>
+      <text x="34" y="326">44: últimos 400 días</text>
+
+      <rect class="box" x="265" y="230" width="225" height="112" rx="8"/>
+      <text class="t" x="279" y="252">2. BCRA REM</text>
+      <text x="279" y="272">lee la página del REM; si el link</text>
+      <text x="279" y="290">de las tablas es el ya guardado,</text>
+      <text x="279" y="308">reutiliza la edición; si no,</text>
+      <text x="279" y="326">descarga el XLSX y la valida</text>
+
+      <rect class="box" x="510" y="230" width="225" height="112" rx="8"/>
+      <text class="t" x="524" y="252">3. Tesoro de EE.UU.</text>
+      <text x="524" y="272">curva par de la fecha de</text>
+      <text x="524" y="290">valuación, que es la del último</text>
+      <text x="524" y="308">dato de la serie 5 del BCRA</text>
+
+      <rect class="box" x="755" y="230" width="225" height="112" rx="8"/>
+      <text class="t" x="769" y="252">4. dolarapi.com</text>
+      <text x="769" y="272">oficial, mayorista, MEP y</text>
+      <text x="769" y="290">contado con liquidación</text>
+      <text x="769" y="308">(precio de venta)</text>
+
+      <rect class="store" x="20" y="354" width="960" height="64" rx="8"/>
+      <text x="34" y="377">Si una fuente falla y hay snapshot previo: se usa su último dato bueno y la fuente queda marcada como vencida (aviso en la página).</text>
+      <text x="34" y="400">Si falla y no hay snapshot previo (primera corrida): la corrida aborta.</text>
+      <path class="ln" d="M500 432 V462" marker-end="url(#b1)"/>
+
+      <!-- Cálculo -->
+      <rect class="runbox" x="200" y="462" width="600" height="104" rx="8"/>
+      <text class="t" x="216" y="486">Cálculo: computeModel (lib/model.ts)</text>
+      <text x="216" y="507">E_eq a dic-27, valor presente por paridad de tasas, brecha y sensibilidad.</text>
+      <text x="216" y="527">Variante Top 10 aparte: si falta un dato que el modelo necesita, queda "no calculable".</text>
+      <text x="216" y="547">Si el mes t0 alcanza al horizonte: horizonte vencido, sin resultado y con aviso.</text>
+      <path class="ln" d="M500 566 V596" marker-end="url(#b1)"/>
+
+      <rect class="box" x="200" y="596" width="600" height="72" rx="8"/>
+      <text class="t" x="216" y="620">Comparación y avisos</text>
+      <text x="216" y="641">5 cotizaciones contra E_eq de hoy. Avisos por fuentes vencidas, fechas distintas</text>
+      <text x="216" y="658">a la de valuación y ancla recalculada que difiere de 42,54.</text>
+      <path class="ln" d="M500 668 V698" marker-end="url(#b1)"/>
+
+      <rect class="store" x="200" y="698" width="600" height="86" rx="8"/>
+      <text class="t" x="216" y="722">Escritura en Blob</text>
+      <text class="mono" x="216" y="743">raw/&lt;corrida&gt;/            respuestas crudas de esta corrida</text>
+      <text class="mono" x="216" y="760">snapshots/rem-AAAA-MM.json  una sola vez por edición del REM</text>
+      <text class="mono" x="216" y="777">snapshots/latest.json       siempre; devuelve status "updated"</text>
+      <path class="ln" d="M500 784 V808" marker-end="url(#b1)"/>
+
+      <text class="m" x="500" y="830" text-anchor="middle">La ruta llama revalidateTag("snapshot") si el estado fue "updated".</text>
+    </svg>
+    <figcaption>El orden es el de lib/snapshot.ts. La idempotencia es doble: el mismo executionId se descarta de entrada, y una edición del REM se registra una sola vez aunque la tarea corra varias veces por día.</figcaption>
+  </figure>
+
+  <h2>3. Dónde está cada pieza</h2>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Pieza</th><th>Archivo</th><th>Responsabilidad</th></tr></thead>
+    <tbody>
+      <tr><td>Parámetros</td><td><code>config.ts</code></td><td>Ancla 42,54, horizonte, series del BCRA, estadístico del REM.</td></tr>
+      <tr><td>Modelo</td><td><code>lib/model.ts</code></td><td>Cálculo puro, con tests en Vitest.</td></tr>
+      <tr><td>Conectores</td><td><code>lib/sources/*.ts</code>, <code>lib/http.ts</code></td><td>BCRA, REM, Tesoro y dolarapi, con timeout, reintentos y validación.</td></tr>
+      <tr><td>Orquestador</td><td><code>lib/snapshot.ts</code></td><td><code>runUpdate</code>: respaldo por fuente, avisos e idempotencia.</td></tr>
+      <tr><td>Almacenamiento</td><td><code>lib/store.ts</code></td><td>Blob privado en Vercel, carpeta <code>.data/</code> en local.</td></tr>
+      <tr><td>Tarea programada</td><td><code>app/api/actualizar-tc/route.ts</code>, <code>vercel.json</code></td><td>Función privada con trigger <code>schedule/v1beta</code>.</td></tr>
+      <tr><td>Página</td><td><code>app/page.tsx</code>, <code>lib/latest.ts</code></td><td>Lee el snapshot; secciones 1 a 8 y gráficos.</td></tr>
+    </tbody>
+  </table>
+  </div>
+</main>
+</body>
+</html>
